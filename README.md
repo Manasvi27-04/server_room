@@ -1,4 +1,4 @@
-﻿# Server Room
+# Server Room
 
 Live: https://serverroom-production.up.railway.app (branch: requirements)
 
@@ -23,4 +23,4 @@ SECRET, REDIS_URL (optional), MONGO_URL (optional)
 ## Limitations
 - Org is fixed as "demo" in the room key.
 - App session is a signed cookie set on join, not a login system.
-- Redis adapter has not been tested with two server instances.
+- Redis adapter tested with 2 replicas (6 bot players, WebSocket). Long-polling across replicas (no sticky sessions) and blue/green deploys are not tested.
