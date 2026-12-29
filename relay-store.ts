@@ -25,6 +25,7 @@ async function saveResult(room: any) {
       { _id: id },
       { $setOnInsert: { code: room.code, round: room.round, players: room.players, lives: room.lives, at: new Date() } },
       { upsert: true });
+    console.log("Mongo saved:", id);
   } catch (e) {
     if (redis) await redis.del(key);
     else done.delete(id);
