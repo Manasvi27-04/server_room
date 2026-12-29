@@ -74,7 +74,7 @@
   <script src="/connect/socket/socket.io.js"></script>
   <script>
     const $ = (id) => document.getElementById(id);
-    let socket, clock;
+    let socket, clock, ask;
 
     // server se bacha hua time aata hai, phone ki ghadi par bharosa nahi
     function startClock(ms) {
@@ -84,6 +84,8 @@
         $("timer").textContent = Math.max(0, Math.ceil((end - Date.now()) / 1000)) + " sec";
       tick();
       clock = setInterval(tick, 250);
+      clearTimeout(ask);
+      ask = setTimeout(() => socket.emit("state:get", {}, () => {}), ms + 300);
     }
 
     function stopClock() {
@@ -101,13 +103,13 @@
 
       $("title").textContent = lobby
         ? "Lobby (" + s.players.length + " players)"
-        : finished ? "Game over" : "Tumhari team: " + s.you.team;
+        : finished ? "Game over" : "Your team: " + s.you.team;
 
       let lines;
       if (finished) {
         lines = s.results.map((r) =>
           "Team " + r.team + ": " + r.score + " points, " + r.lives + " lives");
-        lines.push("Tournament, " + s.round + " round ke baad:");
+        lines.push("Tournament after " + s.round + " round(s):");
         s.leaders.forEach((p, i) => lines.push((i + 1) + ". " + p.name + " : " + p.total));
       } else {
         const shown = playing ? s.players.filter((p) => p.team === s.you.team) : s.players;
@@ -126,7 +128,7 @@
       $("score").textContent = playing
         ? "Team score: " + s.you.teamScore + " | Lives: " + s.you.lives : "";
       $("task").textContent = !playing ? ""
-        : out ? "Tumhari team out ho gayi" : "Chillao: " + s.you.task;
+        : out ? "Your team is out" : "Shout: " + s.you.task;
 
       const buttons = playing && !out ? s.you.buttons : [];
       // buttons tabhi dobara banao jab badlein, warna tap miss hota hai
@@ -165,7 +167,7 @@
         $("buttons").replaceChildren();
         delete $("buttons").dataset.key;
         $("start").hidden = true;
-        $("status").textContent = "Purana game khatam ho gaya, dobara join karo";
+        $("status").textContent = "That game has ended, please join again";
       });
     }
 

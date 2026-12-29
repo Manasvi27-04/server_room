@@ -72,11 +72,11 @@ async function press(code, playerId, label) {
   await store.update(code, (room) => {
     const me = room.players[playerId];
     if (room.status !== "playing" || Date.now() >= room.endsAt)
-      throw { status: 409, message: "Game khatam ho gaya" };
+      throw { status: 409, message: "Game is over" };
     if (room.lives[me.team] <= 0)
-      throw { status: 409, message: "Team out ho gayi" };
+      throw { status: 409, message: "Your team is out" };
     if (!me.buttons?.includes(label))
-      throw { status: 400, message: "Yeh button tumhara nahi" };
+      throw { status: 400, message: "This is not your button" };
 
     const owner = Object.keys(room.players).find(
       (id) => room.players[id].team === me.team && room.players[id].task === label);
@@ -101,16 +101,16 @@ app.post("/api/join", async (req, res) => {
   try {
     const name = String(req.body.name || "").trim().slice(0, 20);
     let code = String(req.body.code || "").trim().toUpperCase();
-    if (!name) return res.status(400).json({ message: "Naam likho" });
+    if (!name) return res.status(400).json({ message: "Enter your name" });
 
     const playerId = crypto.randomUUID();
     const player = { name, score: 0, team: null };
     if (code) {
       const room = await store.update(code, (r) => {
-        if (r.status !== "lobby") throw { status: 409, message: "Game shuru ho chuka hai" };
+        if (r.status !== "lobby") throw { status: 409, message: "Game has already started" };
         r.players[playerId] = player;
       });
-      if (!room) return res.status(404).json({ message: "Code galat hai" });
+      if (!room) return res.status(404).json({ message: "Wrong code" });
     } else {
       code = crypto.randomBytes(3).toString("hex").toUpperCase();
       await store.set(code, {
@@ -174,9 +174,9 @@ async function broadcast(code) {
 async function startGame(code, playerId) {
   const ids = [...(await onlineIds(code))];
   await store.update(code, (room) => {
-    if (room.hostId !== playerId) throw { status: 403, message: "Sirf host start kar sakta hai" };
-    if (room.status === "playing") throw { status: 409, message: "Game pehle se chal raha hai" };
-    if (ids.length < 2) throw { status: 400, message: "Kam se kam 2 players chahiye" };
+    if (room.hostId !== playerId) throw { status: 403, message: "Only the host can start" };
+    if (room.status === "playing") throw { status: 409, message: "Game is already running" };
+    if (ids.length < 2) throw { status: 400, message: "At least 2 players needed" };
 
     for (let i = ids.length - 1; i > 0; i--) {
       const j = crypto.randomInt(i + 1);
@@ -215,7 +215,7 @@ game.on("connection", async (socket) => {
     socket.on(event, async (payload, ack) => {
       if (typeof ack !== "function") return;
       if (Date.now() - windowStart > 1000) { windowStart = Date.now(); count = 0; }
-      if (++count > 10) return ack({ ok: false, status: 429, message: "Thoda dheere" });
+      if (++count > 10) return ack({ ok: false, status: 429, message: "Slow down" });
       try {
         const data = await handler(payload);
         ack({ ok: true, data });
@@ -226,7 +226,7 @@ game.on("connection", async (socket) => {
     });
 
   on("host:start", () => startGame(code, playerId));
-  on("state:get", () => null);
+  on("state:get", () => finishIfTimeUp(code));
   on("button:press", (label) => press(code, playerId, label));
 
   socket.on("disconnect", () => broadcast(code).catch(console.error));
@@ -244,8 +244,19 @@ game.on("connection", async (socket) => {
   await broadcast(code);
 });
 
+async function finishIfTimeUp(code: string) {
+  let ended = false;
+  await store.update(code, (r) => {
+    ended = r.status === "playing" && Date.now() >= r.endsAt;
+    if (!ended) return false;
+    endRound(r);
+  });
+  return ended;
+}
+
 async function tick(code: string) {
   if (!(await lock("tick:" + code, 450))) return;
+  if (await finishIfTimeUp(code)) await broadcast(code);
   const online = await onlineIds(code);
   await setPresence(code, [...online]);
   let changed = false;
