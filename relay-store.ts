@@ -1,4 +1,4 @@
-﻿const { MongoClient } = require("mongodb");
+const { MongoClient } = require("mongodb");
 const { redis } = require("./redis");
 
 const mongo = process.env.MONGO_URL ? new MongoClient(process.env.MONGO_URL) : null;
@@ -6,6 +6,7 @@ const done = new Set<string>();
 
 async function setPresence(code: string, ids: string[]) {
   if (redis) await redis.set("serverroom:presence:" + code, JSON.stringify(ids), "EX", 5);
+  else local.set(code, ids);
 }
 
 async function saveResult(room: any) {
@@ -31,4 +32,11 @@ async function saveResult(room: any) {
   }
 }
 
-module.exports = { setPresence, saveResult };
+const local = new Map<string, string[]>();
+async function getPresence(code: string) {
+  if (!redis) return new Set<string>(local.get(code) || []);
+  const json = await redis.get("serverroom:presence:" + code);
+  return new Set<string>(json ? JSON.parse(json) : []);
+}
+
+module.exports = { setPresence, getPresence, saveResult };

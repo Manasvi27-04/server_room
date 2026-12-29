@@ -5,7 +5,7 @@ const store = require("./store");
 const { lock } = require("./redis");
 const { createRealtime } = require("./connect-realtime.service");
 const { attachRelay } = require("./relay-realtime.service");
-const { setPresence, saveResult } = require("./relay-store");
+const { setPresence, getPresence, saveResult } = require("./relay-store");
 
 const SECRET = process.env.SECRET || crypto.randomBytes(32).toString("hex");
 const sign = (text) =>
@@ -117,6 +117,13 @@ app.post("/api/join", async (req, res) => {
         code, hostId: playerId, status: "lobby", players: { [playerId]: player },
       });
     }
+    const age = 2 * 60 * 60 * 1000;
+    res.cookie("sid", makeTicket({ code, playerId, exp: Date.now() + age }), {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: req.headers["x-forwarded-proto"] === "https",
+      maxAge: age,
+    });
     res.json({ code, ticket: makeTicket({ code, playerId }) });
   } catch (e: any) {
     res.status(e.status || 500).json({ message: e.message });
@@ -138,7 +145,8 @@ async function broadcast(code) {
   const room = await store.get(code);
   if (!room) return;
   if (room.status === "finished") saveResult(room).catch(console.error);
-  const online = await onlineIds(code);
+  await setPresence(code, [...(await onlineIds(code))]);
+  const online = await getPresence(code);
   const players = Object.entries(room.players).map(([id, p]: [string, any]) => ({
     name: p.name, team: p.team, online: online.has(id), isHost: id === room.hostId,
   }));
@@ -196,8 +204,15 @@ async function startGame(code, playerId) {
   });
 }
 
+function readSession(cookie = "") {
+  const match = cookie.match(/(?:^|;\s*)sid=([^;]+)/);
+  const session = readTicket(match?.[1]);
+  return session && session.exp > Date.now() ? session : null;
+}
+
 game.use(async (socket, next) => {
-  const data = readTicket(socket.handshake.auth.ticket);
+  const data = readTicket(socket.handshake.auth.ticket)
+    || readSession(socket.handshake.headers.cookie);
   const room = data && await store.get(data.code);
   if (!room || !room.players[data.playerId]) return next(new Error("bad ticket"));
   socket.data = data;
@@ -257,7 +272,8 @@ async function finishIfTimeUp(code: string) {
 async function tick(code: string) {
   if (!(await lock("tick:" + code, 450))) return;
   if (await finishIfTimeUp(code)) await broadcast(code);
-  const online = await onlineIds(code);
+  await setPresence(code, [...(await onlineIds(code))]);
+  const online = await getPresence(code);
   await setPresence(code, [...online]);
   let changed = false;
 

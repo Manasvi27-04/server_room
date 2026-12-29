@@ -109,7 +109,7 @@
       if (finished) {
         lines = s.results.map((r) =>
           "Team " + r.team + ": " + r.score + " points, " + r.lives + " lives");
-        lines.push("Tournament after " + s.round + " round(s):");
+        lines.push("After " + s.round + (s.round === 1 ? " round:" : " rounds:"));
         s.leaders.forEach((p, i) => lines.push((i + 1) + ". " + p.name + " : " + p.total));
       } else {
         const shown = playing ? s.players.filter((p) => p.team === s.you.team) : s.players;
