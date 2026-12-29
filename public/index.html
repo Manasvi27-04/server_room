@@ -1,21 +1,56 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Server Room</title>
-  <style>
-    :root { color-scheme: dark; }
-    body { margin: 0 auto; max-width: 480px; padding: 16px; background: #10233f; color: #eef4ff;
-           font-family: system-ui, sans-serif; text-align: center; }
-    input, button { box-sizing: border-box; font: inherit; border-radius: 8px; padding: 12px; margin: 4px 0; }
-    input { width: 100%; border: 2px solid #5b7bb0; background: #0a1830; color: inherit; }
-    button { border: 0; background: #ffcc33; color: #10233f; font-weight: 700; cursor: pointer; }
-    #buttons button { display: block; width: 100%; padding: 20px; margin: 10px 0; font-size: 19px; }
-    #list { list-style: none; padding: 0; }
-    #timer { font-size: 40px; margin: 4px; }
-    #task:not(:empty) { background: #eef4ff; color: #10233f; border-radius: 8px; padding: 16px; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Server Room</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  [hidden], h2:empty, p:empty, ul:empty { display: none !important; }
+
+  body {
+    margin: 0 auto;
+    max-width: 460px;
+    min-height: 100vh;
+    padding: 24px 16px;
+    background: #eef7f5;
+    color: #17322f;
+    font-family: 'Nunito', system-ui, sans-serif;
+    text-align: center;
+    transition: background .15s;
+  }
+  h1 { margin: 0 0 8px; font-size: 2.2rem; font-weight: 800; color: #0f5f59; }
+  h2 { margin: 16px 0 8px; }
+  #status { display: inline-block; padding: 6px 16px; border-radius: 99px;
+            background: #d5ede8; font-weight: 800; }
+
+  #form { display: grid; gap: 12px; padding: 20px; background: #fff; border-radius: 20px; }
+  input { font: inherit; width: 100%; padding: 14px; border: 2px solid #b9ddd7; border-radius: 12px; }
+
+  button {
+    font: inherit; font-weight: 800; min-height: 54px; padding: 12px 20px;
+    border: 0; border-radius: 14px; background: #0f766e; color: #fff;
+    box-shadow: 0 5px 0 #0a4f4a; cursor: pointer;
+  }
+  button:active { transform: translateY(4px); box-shadow: 0 1px 0 #0a4f4a; }
+  button:focus-visible, input:focus-visible { outline: 3px solid #f26b5b; outline-offset: 2px; }
+
+  #list { list-style: none; padding: 0; }
+  #list li { background: #fff; margin: 6px 0; padding: 10px 14px; border-radius: 12px; text-align: left; }
+
+  #timer { font-size: 3rem; margin: 4px 0; font-variant-numeric: tabular-nums; }
+  #score { font-weight: 800; }
+  #task { background: #ffe3de; color: #9c2f22; border: 3px solid #f26b5b;
+          border-radius: 18px; padding: 18px; font-size: 1.5rem; }
+
+  #buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 16px 0; }
+  #buttons button { min-height: 96px; font-size: 1.1rem; }
+
+  #start { width: 100%; margin: 8px 0 14px; background: #d94a3a; box-shadow: 0 5px 0 #9c2f22; }
+  #leave { display: block; margin: 20px auto 0; min-height: 44px;
+           background: transparent; color: #0f5f59; box-shadow: none; text-decoration: underline; }
+</style>
 </head>
 <body>
   <h1>Server Room</h1>
