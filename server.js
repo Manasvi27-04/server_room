@@ -122,8 +122,8 @@ const io = new Server(server, { path: "/connect/socket" });
 const game = io.of("/serverroom");
 
 async function onlineIds(code) {
-  const sockets = await game.fetchSockets();
-  return new Set(sockets.filter((s) => s.data.code === code).map((s) => s.data.playerId));
+  const sockets = await game.in("table:" + code).fetchSockets();
+  return new Set(sockets.map((s) => s.data.playerId));
 }
 
 // har player ko poora state
@@ -224,6 +224,7 @@ game.use(async (socket, next) => {
 game.on("connection", async (socket) => {
   const { code, playerId } = socket.data;
   socket.join("player:" + playerId);
+  socket.join("table:" + code);
 
   // har request: rate limit + ack
   let count = 0, windowStart = Date.now();
