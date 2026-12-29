@@ -19,6 +19,3 @@ npm start
 
 ## Environment variables
 SECRET, REDIS_URL (optional), MONGO_URL (optional)
-
-## Testing
-Tested on 2 replicas with 6 bot players over WebSocket.
