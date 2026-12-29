@@ -4,21 +4,162 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Server Room</title>
+  <style>
+    :root { color-scheme: dark; }
+    body { margin: 0 auto; max-width: 480px; padding: 16px; background: #10233f; color: #eef4ff;
+           font-family: system-ui, sans-serif; text-align: center; }
+    input, button { box-sizing: border-box; font: inherit; border-radius: 8px; padding: 12px; margin: 4px 0; }
+    input { width: 100%; border: 2px solid #5b7bb0; background: #0a1830; color: inherit; }
+    button { border: 0; background: #ffcc33; color: #10233f; font-weight: 700; cursor: pointer; }
+    #buttons button { display: block; width: 100%; padding: 20px; margin: 10px 0; font-size: 19px; }
+    #list { list-style: none; padding: 0; }
+    #timer { font-size: 40px; margin: 4px; }
+    #task:not(:empty) { background: #eef4ff; color: #10233f; border-radius: 8px; padding: 16px; }
+  </style>
 </head>
 <body>
   <h1>Server Room</h1>
-  <p id="status">Connecting...</p>
+  <p id="status">Enter your name</p>
+
+  <div id="form">
+    <input id="name" placeholder="Your name">
+    <input id="code" placeholder="Code (empty = new game)">
+    <button id="join">Join</button>
+  </div>
+
+  <h2 id="title"></h2>
+  <ul id="list"></ul>
+  <h2 id="timer"></h2>
+  <p id="score"></p>
+  <h2 id="task"></h2>
+  <div id="buttons"></div>
+  <button id="start" hidden>Start</button>
+  <button id="leave">New game</button>
 
   <script src="/connect/socket/socket.io.js"></script>
   <script>
-    const statusEl = document.getElementById("status");
-    const socket = io("/serverroom", {
-      path: "/connect/socket",
-      transports: ["websocket", "polling"], // websocket phele
-      tryAllTransports: true // fail ho toh polling
+    const $ = (id) => document.getElementById(id);
+    let socket, clock;
+
+    // server se bacha hua time aata hai, phone ki ghadi par bharosa nahi
+    function startClock(ms) {
+      clearInterval(clock);
+      const end = Date.now() + ms;
+      const tick = () =>
+        $("timer").textContent = Math.max(0, Math.ceil((end - Date.now()) / 1000)) + " sec";
+      tick();
+      clock = setInterval(tick, 250);
+    }
+
+    function stopClock() {
+      clearInterval(clock);
+      $("timer").textContent = "";
+    }
+
+    function render(s) {
+      $("form").hidden = true;
+      $("status").textContent = "Code: " + s.code;
+      const lobby = s.status === "lobby";
+      const playing = s.status === "playing";
+      const finished = s.status === "finished";
+      const out = playing && s.you.lives <= 0;
+
+      $("title").textContent = lobby
+        ? "Lobby (" + s.players.length + " players)"
+        : finished ? "Game over" : "Tumhari team: " + s.you.team;
+
+      let lines;
+      if (finished) {
+        lines = s.results.map((r) =>
+          "Team " + r.team + ": " + r.score + " points, " + r.lives + " lives");
+        lines.push("Tournament, " + s.round + " round ke baad:");
+        s.leaders.forEach((p, i) => lines.push((i + 1) + ". " + p.name + " : " + p.total));
+      } else {
+        const shown = playing ? s.players.filter((p) => p.team === s.you.team) : s.players;
+        lines = shown.map((p) =>
+          p.name + (p.isHost ? " (host)" : "") + (p.online ? "" : " - offline"));
+      }
+      $("list").replaceChildren(...lines.map((text) => {
+        const li = document.createElement("li");
+        li.textContent = text;
+        return li;
+      }));
+
+      if (playing) startClock(s.timeLeft); else stopClock();
+      $("start").hidden = playing || !s.you.isHost;
+      $("start").textContent = finished ? "Next round" : "Start";
+      $("score").textContent = playing
+        ? "Team score: " + s.you.teamScore + " | Lives: " + s.you.lives : "";
+      $("task").textContent = !playing ? ""
+        : out ? "Tumhari team out ho gayi" : "Chillao: " + s.you.task;
+
+      const buttons = playing && !out ? s.you.buttons : [];
+      // buttons tabhi dobara banao jab badlein, warna tap miss hota hai
+      const key = buttons.join("|");
+      if ($("buttons").dataset.key === key) return;
+      $("buttons").dataset.key = key;
+      $("buttons").replaceChildren(...buttons.map((label) => {
+        const b = document.createElement("button");
+        b.textContent = label;
+        b.onclick = () => socket.emit("button:press", label, (r) => {
+          document.body.style.background = r.ok && r.data.correct ? "#1f7a45" : "#a8323a";
+          setTimeout(() => (document.body.style.background = ""), 250);
+        });
+        return b;
+      }));
+    }
+
+    function connect(ticket) {
+      socket = io("/serverroom", {
+        path: "/connect/socket",
+        transports: ["websocket", "polling"],
+        tryAllTransports: true,
+        auth: { ticket }
+      });
+      socket.on("room:state", render);
+      socket.on("disconnect", () => $("status").textContent = "Reconnecting...");
+      socket.on("connect_error", (e) => {
+        if (e.message !== "bad ticket") return $("status").textContent = "Reconnecting...";
+        localStorage.clear();
+        stopClock();
+        $("form").hidden = false;
+        $("title").textContent = "";
+        $("score").textContent = "";
+        $("task").textContent = "";
+        $("list").replaceChildren();
+        $("buttons").replaceChildren();
+        delete $("buttons").dataset.key;
+        $("start").hidden = true;
+        $("status").textContent = "Purana game khatam ho gaya, dobara join karo";
+      });
+    }
+
+    $("join").onclick = async () => {
+      const res = await fetch("/api/join", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: $("name").value, code: $("code").value })
+      });
+      const data = await res.json();
+      if (!res.ok) return $("status").textContent = data.message;
+      localStorage.ticket = data.ticket;
+      socket?.disconnect();
+      connect(data.ticket);
+    };
+
+    $("start").onclick = () =>
+      socket.emit("host:start", {}, (r) => { if (!r.ok) $("status").textContent = r.message; });
+
+    $("leave").onclick = () => { localStorage.clear(); location.reload(); };
+
+    // phone wapas jaage toh state dobara lo
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden || !socket) return;
+      if (socket.connected) socket.emit("state:get", {}, () => {});
+      else socket.connect();
     });
-    socket.on("connect", () => statusEl.textContent = "Connected");
-    socket.on("disconnect", () => statusEl.textContent = "Reconnecting...");
+
+    if (localStorage.ticket) connect(localStorage.ticket);
   </script>
 </body>
 </html>
