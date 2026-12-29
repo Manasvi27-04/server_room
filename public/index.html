@@ -103,7 +103,7 @@
 
       $("title").textContent = lobby
         ? "Lobby (" + s.players.length + " players)"
-        : finished ? "Game over" : "Your team: " + s.you.team;
+        : finished ? "Game over" : "Round " + s.round + " | Your team: " + s.you.team;
 
       let lines;
       if (finished) {

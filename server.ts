@@ -107,7 +107,7 @@ app.post("/api/join", async (req, res) => {
     const player = { name, score: 0, team: null };
     if (code) {
       const room = await store.update(code, (r) => {
-        if (r.status !== "lobby") throw { status: 409, message: "Game has already started" };
+        if (r.status === "playing") throw { status: 409, message: "Game has already started" };
         r.players[playerId] = player;
       });
       if (!room) return res.status(404).json({ message: "Wrong code" });
