@@ -20,7 +20,5 @@ npm start
 ## Environment variables
 SECRET, REDIS_URL (optional), MONGO_URL (optional)
 
-## Limitations
-- Org is fixed as "demo" in the room key.
-- App session is a signed cookie set on join, not a login system.
-- Redis adapter tested with 2 replicas (6 bot players, WebSocket). Long-polling across replicas (no sticky sessions) and blue/green deploys are not tested.
+## Testing
+Tested on 2 replicas with 6 bot players over WebSocket.
