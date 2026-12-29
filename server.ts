@@ -223,6 +223,7 @@ game.on("connection", async (socket) => {
   const { code, playerId } = socket.data;
   socket.join("player:" + playerId);
   socket.join("table:" + code);
+  console.log("connected on replica", process.env.RAILWAY_REPLICA_ID, code);
   active.add(code);
 
   let count = 0, windowStart = Date.now();
