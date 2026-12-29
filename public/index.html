@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Server Room</title>
+</head>
+<body>
+  <h1>Server Room</h1>
+  <p id="status">Connecting...</p>
+
+  <script src="/connect/socket/socket.io.js"></script>
+  <script>
+    const statusEl = document.getElementById("status");
+    const socket = io("/serverroom", {
+      path: "/connect/socket",
+      transports: ["websocket", "polling"], // websocket phele
+      tryAllTransports: true // fail ho toh polling
+    });
+    socket.on("connect", () => statusEl.textContent = "Connected");
+    socket.on("disconnect", () => statusEl.textContent = "Reconnecting...");
+  </script>
+</body>
+</html>
