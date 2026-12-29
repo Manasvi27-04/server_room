@@ -193,7 +193,7 @@ async function startGame(code, playerId) {
     Object.values(room.players).forEach((p: any) =>
       Object.assign(p, { score: 0, team: null, buttons: [], task: null }));
     room.round = (room.round || 0) + 1;
-    const teams = Math.ceil(ids.length / 5);
+    const teams = ids.length < 4 ? 1 : Math.max(2, Math.ceil(ids.length / 5));
     ids.forEach((id, i) => (room.players[id].team = (i % teams) + 1));
     ids.forEach((id) => giveButtons(room, id));
     ids.forEach((id) => newTask(room, id));

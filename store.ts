@@ -41,6 +41,6 @@ module.exports = {
       if (change(room) === false) return room;
       if (await swap(code, old, JSON.stringify(room))) return room;
     }
-    throw { status: 409, message: "Dobara try karo" };
+    throw { status: 409, message: "Please try again" };
   },
 };
