@@ -11,4 +11,5 @@ async function lock(name: string, ms: number) {
   return (await redis.set("serverroom:lock:" + name, "1", "PX", ms, "NX")) === "OK";
 }
 
+redis?.on("ready", () => console.log("Redis connected"));
 module.exports = { redis, lock };
